@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AfterShift | Access investigation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#142e32;font:16px/1.5 system-ui,sans-serif}
+main,header{width:min(1160px,94%);margin:auto}header,.row,.case{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:20px 0;border-bottom:1px solid #bbc9c6}strong{font-size:22px;letter-spacing:-1px}strong i{color:#007563}
+small,.tag,.time{font:600 12px/1.5 monospace;letter-spacing:1px;text-transform:uppercase}
+.tag{background:#daeee3;color:#07594d;padding:5px 9px;border-radius:5px}
+h1{font:normal clamp(32px,4vw,54px)/1.1 Georgia;letter-spacing:-1.5px;margin:22px 0 8px}
+p{margin:5px 0 16px;color:#445d60}h2,h3{margin:0 0 10px}h2{font-size:22px}h3{font-size:16px}
+.metrics{display:grid;grid-template-columns:2fr repeat(4,1fr);background:#123438;color:white;padding:22px;border-radius:14px;gap:16px}
+.metric{border-left:1px solid #426164;padding-left:20px;font-size:14px;color:#cce0dc}
+.metric b{display:block;font-size:30px;color:white;font-weight:500}
+input{width:100%;accent-color:#93ebc9;margin:14px 0 0}output{font:bold 22px monospace;color:#93ebc9}
+.grid{display:grid;grid-template-columns:30% 1fr;gap:18px;margin:18px 0}
+article,aside{background:white;border:1px solid #d6dfd9;border-radius:14px;padding:20px;min-width:0}
+button,select{font:inherit;cursor:pointer;background:white;border:1px solid #bdccc9;color:inherit;border-radius:6px;padding:5px}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b46414}
+.case{border:none;border-top:1px solid #e1e7e4;width:100%;font-size:14px;padding:11px 9px;text-align:left;border-radius:0}
+.case:hover,.case[aria-pressed=true]{background:#e7f5ed}.case[aria-pressed=true]{box-shadow:inset 4px 0 #007563}
+.case span{flex:1}.case b{font:600 14px monospace}.hot{color:#a43c1b}.cool{color:#536b70}
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;margin-top:18px}
+.event{border-left:2px solid #bddad0;padding:0 0 14px 14px;margin-left:4px;position:relative;font-size:14px}
+.event:before{content:'';width:8px;height:8px;border-radius:50%;background:#087565;position:absolute;left:-5px;top:6px}
+.time{color:#476461;letter-spacing:0;font-size:12px}
+.signal{padding:8px 0;border-bottom:1px solid #e1e7e4;font-size:14px}
+.note{background:#f3f5ef;padding:14px;border-radius:8px;margin:15px 0;font-size:14px}
+summary{cursor:pointer;color:#066557;font-weight:650}details p{font-size:14px;margin-top:9px}
+footer{padding:4px 0 28px;font-size:14px;color:#476461}
+@media(max-width:850px){.metrics{grid-template-columns:repeat(4,1fr)}.threshold{grid-column:1/-1}.metric{padding-left:6px}.grid{grid-template-columns:1fr}#list{max-height:185px;overflow:auto}}
+@media(max-width:580px){.split{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}article,aside{padding:14px}.row{flex-wrap:wrap}header small{font-size:10px}.tag{letter-spacing:0}h2{font-size:19px}}
+</style></head>
+<body><header><strong>After<i>Shift</i></strong><small>Identity investigation &nbsp; / &nbsp; Synthetic data</small></header>
+<main>
+<h1>Who kept access after a role change?</h1>
+<p>Auditors can read reports. Analysts can also export them. Adjust the alert threshold, inspect the evidence, then reveal the case outcome.</p>
+<section class="metrics" aria-label="Detection results">
+<div class="threshold"><label class="row" for="limit">Alert at or above <output id="score"></output></label><input type="range" id="limit" min="0" max="10" value="4"></div>
+<div class="metric">Alerts<b id="alerts"></b></div><div class="metric">False alarms<b id="false"></b></div><div class="metric">Missed cases<b id="miss"></b></div><div class="metric">Recall<b id="recall"></b></div>
+</section>
+<div class="grid">
+<aside><div class="row"><h3>Sessions</h3><select aria-label="Filter sessions" id="filter"><option>All</option><option>Alerts</option><option>Below threshold</option><option>Missed</option><option>False alarms</option></select></div>
+<div id="list"></div></aside>
+<article><div id="detail" aria-live="polite"></div></article>
+</div>
+<footer><details><summary>How to interpret this exercise</summary><p>Scores add policy and sign-in signals. The threshold controls review priority. Recall measures the share of labeled escalations flagged. All metrics use the full set, even when filtered. Outcomes are fictional follow-up findings, withheld from the scoring rules. This small, deliberately selected sample cannot estimate real incident rates.</p></details></footer>
+</main>
+<script>
+const cases=__CASES__;
+const $=id=>document.getElementById(id);
+let selected=cases[0].id;
+function add(parent,tag,text,cls=''){
+  const node=document.createElement(tag);
+  node.className=cls;
+  node.textContent=text;
+  parent.append(node);
+  return node;
+}
+function inspect(c){
+  const root=$('detail');
+  root.replaceChildren();
+  if(!c){add(root,'p','No matching sessions. Change the threshold or filter.');return}
+  const head=add(root,'div','','row');
+  add(head,'h2',c.id+' · '+c.role+' · '+c.action+' request');
+  add(head,'span',(c.score>=+$('limit').value?'Alert':'Below threshold')+' / '+c.score,'tag');
+  add(root,'p',c.channel+' · '+c.device+' device · HTTP '+c.status+(c.status==='200'?' allowed':' blocked'));
+  const body=add(root,'div','','split');
+  const log=add(body,'div','');
+  add(log,'h3','Event timeline · UTC');
+  for(const [stamp,source,kind,detail] of c.timeline){
+    const item=add(log,'div','','event');
+    add(item,'div',stamp.slice(5,10)+' '+stamp.slice(11,19)+' · '+source,'time');
+    add(item,'div',({role:'Role assigned · ',login:'Sign-in succeeded · ',read:'Read · HTTP ',export:'Export · HTTP '}[kind]||'')+detail);
+  }
+  const panel=add(body,'div','');
+  add(panel,'h3','Why this score?');
+  for(const [reason,n] of Object.entries(c.signals)){
+    const row=add(panel,'div','','row signal');
+    add(row,'span',reason);add(row,'b','+'+n);
+  }
+  if(!c.score)add(panel,'p','No configured signals matched.');
+  const note=add(panel,'div','','note');
+  add(note,'h3','Next check');add(note,'div',c.follow);
+  const reveal=add(panel,'details','');
+  add(reveal,'summary','Reveal case outcome');
+  add(reveal,'p',(c.expected?'Escalate. ':'Close. ')+c.note);
+}
+function render(){
+  const threshold=+$('limit').value, filter=$('filter').value;
+  const alert=c=>c.score>=threshold;
+  const missed=c=>!alert(c)&&c.expected;
+  const noise=c=>alert(c)&&!c.expected;
+  const positives=cases.filter(c=>c.expected).length;
+  const misses=cases.filter(missed).length;
+  $('score').textContent=threshold;
+  $('alerts').textContent=cases.filter(alert).length+' / '+cases.length;
+  $('false').textContent=cases.filter(noise).length;
+  $('miss').textContent=misses;
+  $('recall').textContent=positives?Math.round(100*(1-misses/positives))+'%':'—';
+  const visible=cases.filter(c=>({'All':true,'Alerts':alert(c),'Below threshold':!alert(c),'Missed':missed(c),'False alarms':noise(c)})[filter]);
+  if(!visible.some(c=>c.id===selected))selected=visible[0]?.id;
+  const list=$('list');
+  list.replaceChildren();
+  for(const c of visible){
+    const btn=add(list,'button','','case');
+    add(btn,'b',c.id);add(btn,'span',c.action+' · '+c.status);
+    add(btn,'b',(alert(c)?'▲ ':'– ')+c.score,alert(c)?'hot':'cool');
+    btn.setAttribute('aria-pressed',String(c.id===selected));
+    btn.onclick=()=>{
+      selected=c.id;
+      for(const b of list.children)b.setAttribute('aria-pressed',String(b===btn));
+      inspect(c);
+    };
+  }
+  inspect(visible.find(c=>c.id===selected));
+}
+$('limit').oninput=render;
+$('filter').onchange=render;
+render();
+</script></body></html>

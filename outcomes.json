@@ -1,0 +1,14 @@
+{
+  "AS-01": [true, "A previous role survived the transfer. The export requires investigation."],
+  "AS-02": [true, "A cached grant allowed an export after a role change."],
+  "AS-03": [false, "The analyst confirmed the recovery and authorized task on a loaner."],
+  "AS-04": [true, "The account owner disputed the recovery. The export was blocked."],
+  "AS-05": [false, "Routine report access matched the work order."],
+  "AS-06": [false, "The owner confirmed a typing error during sign-in."],
+  "AS-07": [false, "A scheduled export followed a verified recovery."],
+  "AS-08": [false, "A saved link requested an old action. The policy blocked it."],
+  "AS-09": [true, "The owner disputed the session after recovery."],
+  "AS-10": [false, "Routine read after a transfer. No export was requested."],
+  "AS-11": [true, "The owner disputed the recovery from a personal device."],
+  "AS-12": [false, "An auditor selected the wrong menu item. Access was denied."]
+}

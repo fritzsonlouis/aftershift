@@ -1,55 +1,178 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>AfterShift | Access investigation</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#142e32;font:16px/1.5 system-ui,sans-serif}
-main,header{width:min(1160px,94%);margin:auto}header,.row,.case{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header{padding:20px 0;border-bottom:1px solid #bbc9c6}strong{font-size:22px;letter-spacing:-1px}strong i{color:#007563}
-small,.tag,.time{font:600 12px/1.5 monospace;letter-spacing:1px;text-transform:uppercase}
-.tag{background:#daeee3;color:#07594d;padding:5px 9px;border-radius:5px}
-h1{font:normal clamp(32px,4vw,54px)/1.1 Georgia;letter-spacing:-1.5px;margin:22px 0 8px}
-p{margin:5px 0 16px;color:#445d60}h2,h3{margin:0 0 10px}h2{font-size:22px}h3{font-size:16px}
-.metrics{display:grid;grid-template-columns:2fr repeat(4,1fr);background:#123438;color:white;padding:22px;border-radius:14px;gap:16px}
-.metric{border-left:1px solid #426164;padding-left:20px;font-size:14px;color:#cce0dc}
-.metric b{display:block;font-size:30px;color:white;font-weight:500}
-input{width:100%;accent-color:#93ebc9;margin:14px 0 0}output{font:bold 22px monospace;color:#93ebc9}
-.grid{display:grid;grid-template-columns:30% 1fr;gap:18px;margin:18px 0}
-article,aside{background:white;border:1px solid #d6dfd9;border-radius:14px;padding:20px;min-width:0}
-button,select{font:inherit;cursor:pointer;background:white;border:1px solid #bdccc9;color:inherit;border-radius:6px;padding:5px}
-button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b46414}
-.case{border:none;border-top:1px solid #e1e7e4;width:100%;font-size:14px;padding:11px 9px;text-align:left;border-radius:0}
-.case:hover,.case[aria-pressed=true]{background:#e7f5ed}.case[aria-pressed=true]{box-shadow:inset 4px 0 #007563}
-.case span{flex:1}.case b{font:600 14px monospace}.hot{color:#a43c1b}.cool{color:#536b70}
-.split{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;margin-top:18px}
-.event{border-left:2px solid #bddad0;padding:0 0 14px 14px;margin-left:4px;position:relative;font-size:14px}
-.event:before{content:'';width:8px;height:8px;border-radius:50%;background:#087565;position:absolute;left:-5px;top:6px}
-.time{color:#476461;letter-spacing:0;font-size:12px}
-.signal{padding:8px 0;border-bottom:1px solid #e1e7e4;font-size:14px}
-.note{background:#f3f5ef;padding:14px;border-radius:8px;margin:15px 0;font-size:14px}
-summary{cursor:pointer;color:#066557;font-weight:650}details p{font-size:14px;margin-top:9px}
-footer{padding:4px 0 28px;font-size:14px;color:#476461}
-@media(max-width:850px){.metrics{grid-template-columns:repeat(4,1fr)}.threshold{grid-column:1/-1}.metric{padding-left:6px}.grid{grid-template-columns:1fr}#list{max-height:185px;overflow:auto}}
-@media(max-width:580px){.split{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}article,aside{padding:14px}.row{flex-wrap:wrap}header small{font-size:10px}.tag{letter-spacing:0}h2{font-size:19px}}
-</style></head>
-<body><header><strong>After<i>Shift</i></strong><small>Identity investigation &nbsp; / &nbsp; Synthetic data</small></header>
-<main>
-<h1>Who kept access after a role change?</h1>
-<p>Auditors can read reports. Analysts can also export them. Adjust the alert threshold, inspect the evidence, then reveal the case outcome.</p>
-<section class="metrics" aria-label="Detection results">
-<div class="threshold"><label class="row" for="limit">Alert at or above <output id="score"></output></label><input type="range" id="limit" min="0" max="10" value="4"></div>
-<div class="metric">Alerts<b id="alerts"></b></div><div class="metric">False alarms<b id="false"></b></div><div class="metric">Missed cases<b id="miss"></b></div><div class="metric">Recall<b id="recall"></b></div>
+<title>AfterShift · Access investigations</title>
+<style>:root{--ink:#142f34;--green:#076455;--line:#d9e3df;--soft:#e2f5ed;--muted:#50686a;--rust:#963e20}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f5f7f4;font:16px/1.5 system-ui,sans-serif}
+.wrap{width:min(1112px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,.intro,.controls,.choices,nav,.brand,.signal,.record{display:flex;align-items:center;gap:12px}
+.bar,.intro,.signal{justify-content:space-between}
+header .bar{min-height:72px}
+.brand{font-size:22px;font-weight:750;letter-spacing:-1px;gap:9px}
+a,.link{color:var(--green);font-size:14px;text-decoration:none;font-weight:650}
+a:hover,.link:hover{text-decoration:underline}
+button,select{border:1px solid #c9d6d0;background:white;color:var(--ink);font:600 14px system-ui;cursor:pointer;min-height:42px;padding:9px 14px;border-radius:9px}
+button:hover,nav button[aria-pressed=true]{background:var(--soft);color:var(--green)}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #d78834;outline-offset:2px}
+nav button,.link{border:0;background:none}
+.link{padding:0}
+.primary,.choices button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+.primary:hover{background:#104a42}
+.intro{margin:34px 0 26px}
+h1,h2,h3,p{margin:0}
+h1,h2{font:normal clamp(34px,4.4vw,52px)/1.12 Georgia,serif;letter-spacing:-1.6px;margin:8px 0 10px}
+h2{font-size:clamp(26px,3vw,35px);letter-spacing:-.8px;outline:none}
+h3{font-size:19px;letter-spacing:-.4px}
+p{color:var(--muted)}
+.eyebrow,.mono,.stamp,.code{font:600 12px/1.5 ui-monospace,monospace}
+.eyebrow{letter-spacing:1.55px;text-transform:uppercase;color:var(--green)}
+.mono,.stamp{color:var(--muted)}
+.progress{font-size:14px;font-weight:600;min-width:160px}
+progress{display:block;height:10px;width:100%;accent-color:var(--green);margin-top:6px}
+.toolbar{margin-bottom:14px}
+.controls{gap:6px}
+.controls button{font-size:19px;padding:5px;width:42px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.63fr) minmax(330px,1fr);gap:20px;align-items:start}
+article{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 6px #12362c04}
+.hero{background:linear-gradient(112deg,#102f35,#154e49);padding:26px 28px;border-radius:15px 15px 0 0;color:white}
+.hero .eyebrow,.hero span{color:#a7e9ca}
+#facts{color:#e4f6f0}
+.body{padding:22px 26px}
+.side{display:grid;gap:16px}
+.side p,details p{font-size:15px;margin:10px 0}
+p.hint,footer{font-size:13px;margin:12px 0;color:var(--muted)}
+.side p.hint{margin-bottom:0}
+ol{list-style:none;padding:0;margin:20px 0 0}
+li{display:grid;grid-template-columns:104px 1fr}
+.stamp{padding:1px 8px 0 0}
+.stamp span{display:block;font-weight:400}
+.event{position:relative;border-left:2px solid var(--line);padding:0 0 22px 22px}
+li:last-child .event{border-color:transparent;padding-bottom:0}
+.event:before{content:"";position:absolute;left:-7px;top:4px;background:white;border:3px solid var(--green);height:6px;width:6px;border-radius:50%}
+li:last-child .event:before{background:var(--green)}
+.event b{display:block;font-size:16px}
+.event small{color:var(--muted);display:block;margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{padding:7px;text-align:center}
+th:first-child{text-align:left}
+thead th{font-weight:500;color:var(--muted)}
+.current{background:var(--soft);color:var(--green);font-weight:700}
+.choices{margin:16px 0}
+.choices button{flex:1}
+summary{cursor:pointer;color:var(--green);font-size:15px;font-weight:650}
+#result:not(:empty){background:#eef4f1;padding:16px;border-radius:9px;margin:12px 0}
+#result p{color:var(--ink);margin-bottom:0}
+.signal{font-size:14px;border-bottom:1px solid var(--line);padding:10px 0}
+.tuning{display:grid;grid-template-columns:1fr 1.7fr;gap:40px;align-items:center;border-radius:16px}
+.tuning span{font-size:13px}
+output{font-size:20px;font-weight:700}
+input{width:100%;margin:14px 0;accent-color:#8fe8bb;cursor:pointer}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#stats div{padding-left:14px;border-left:1px solid #67928b;font-size:14px}
+#stats b{display:block;font-size:28px}
+#trade{margin:18px 0;font-size:16px;color:var(--ink)}
+.record{width:100%;padding:12px 6px;border-radius:0;border:0;border-top:1px solid var(--line);text-align:left}
+.track{flex:1;background:#eef2ef;overflow:hidden;border-radius:8px}
+.fill{display:block;background:#568c82;height:9px}
+.record.warn .fill{background:#ce623c}
+.status{min-width:104px;text-align:right}
+.warn .status{color:var(--rust)}
+footer{border-top:1px solid var(--line);padding:18px 0}
+@media(max-width:860px){
+.workspace,.tuning{grid-template-columns:1fr}
+.intro{align-items:start;flex-direction:column}
+.progress{display:flex;gap:12px;align-items:center;width:100%}
+progress{width:120px;margin:0}
+.intro{margin:22px 0 18px}
+.tuning{gap:20px}
+}
+@media(max-width:650px){
+header .bar{flex-wrap:wrap;padding:12px 0;gap:8px}
+nav{order:3;width:100%;gap:4px}
+nav button{flex:1;padding:6px}
+.toolbar,.body .bar,footer{flex-wrap:wrap;gap:6px}
+.toolbar .link{min-height:32px}
+.controls{width:100%}
+select{min-width:0;flex:1}
+.hero,.body{padding:18px}
+li{grid-template-columns:77px 1fr}
+.event{padding-left:14px}
+#stats{grid-template-columns:1fr 1fr}
+.record{gap:6px}
+.status{min-width:88px;font-size:13px}
+}
+#caseid{scroll-margin-top:100px}
+#result .link{margin-top:8px}
+#result p:last-of-type{color:var(--muted);font-size:14px}
+@media(max-width:650px){#caseid{scroll-margin-top:128px}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#0a6056"/><path d="M7 25 17 8h3l-10 17zM16 25l7-12 6 12h-4l-2-5-3 5z" fill="#bdf3d9"/></svg>AfterShift</div>
+<nav aria-label="Workspace"><button id="cases" aria-pressed="true">Review cases</button><button id="tune" aria-pressed="false">Test alert rules</button></nav>
+<a href="https://github.com/fritzsonlouis/aftershift">Source code ↗</a>
+</div></header>
+<main class="wrap">
+<noscript>This interactive exercise needs JavaScript. Read the <a href="https://github.com/fritzsonlouis/aftershift/blob/main/CASEBOOK.md">case brief</a> instead.</noscript>
+<section id="work">
+<div class="intro"><div><div class="eyebrow">Access review &nbsp; / &nbsp; Fictional cases</div>
+<h1>Does this access make sense?</h1>
+<p>Compare the person’s role with what the app allowed. Then decide whether to investigate.</p></div>
+<div class="progress"><span id="count"></span><progress id="done" aria-label="Cases reviewed"></progress></div></div>
+<div class="toolbar bar"><div class="controls"><button id="prev" aria-label="Previous case">←</button><select id="picker" aria-label="Choose case"></select><button id="next" aria-label="Next case">→</button></div>
+<button class="link" id="unseen">Next unreviewed case →</button></div>
+<div class="workspace">
+<article><div class="hero">
+<div class="eyebrow" id="caseid"></div><h2 id="headline" tabindex="-1"></h2>
+<div id="facts"></div></div>
+<div class="body"><div class="bar"><h3>What happened</h3><span class="mono">UTC · 2026</span></div><ol id="events"></ol></div>
+</article>
+<div class="side">
+<article class="body"><h3>Access policy</h3>
+<table><thead><tr><th>Role</th><th>Read</th><th>Export</th></tr></thead>
+<tbody><tr id="analyst"><th>Analyst</th><td>Yes</td><td>Yes</td></tr><tr id="auditor"><th>Auditor</th><td>Yes</td><td>No</td></tr></tbody></table>
+<p class="hint">The highlighted row shows the current role.</p></article>
+<article class="body"><h3>Would you escalate?</h3>
+<p>Escalate if someone should investigate further. Close if the evidence looks routine.</p>
+<div class="choices"><button id="yes" class="primary">Escalate</button><button id="no">Close case</button></div>
+<div id="result" aria-live="polite"></div>
+<details id="help"><summary>What else could I check?</summary><p id="follow"></p></details>
+</article>
+<article class="body"><details id="math"><summary id="points"></summary><div id="signals"></div><p>Points set the review order. They do not prove someone misused the account.</p><button class="link" id="explain">Explore the alert rules →</button></details></article>
+</div></div>
+<p class="hint">Your decisions stay in this tab. Reload to start over. The follow-up includes information you couldn’t see in the logs.</p>
 </section>
-<div class="grid">
-<aside><div class="row"><h3>Sessions</h3><select aria-label="Filter sessions" id="filter"><option>All</option><option>Alerts</option><option>Below threshold</option><option>Missed</option><option>False alarms</option></select></div>
-<div id="list"></div></aside>
-<article><div id="detail" aria-live="polite"></div></article>
-</div>
-<footer><details><summary>How to interpret this exercise</summary><p>Scores add policy and sign-in signals. The threshold controls review priority. Recall measures the share of labeled escalations flagged. All metrics use the full set, even when filtered. Outcomes are fictional follow-up findings, withheld from the scoring rules. This small, deliberately selected sample cannot estimate real incident rates.</p></details></footer>
+<section hidden id="rules">
+<div class="intro"><div><div class="eyebrow">Alert rules &nbsp; / &nbsp; All fictional cases</div><h1>Which cases would you miss?</h1>
+<p>Lower the cutoff to flag more cases. Compare the alerts with what investigators found.</p></div></div>
+<article class="hero tuning">
+<div><div class="bar"><label for="limit">Alert at or above</label><output id="value" for="limit"></output></div>
+<input type="range" id="limit" min="0" max="10" value="4"><div class="bar"><span>0 · Flag all</span><span>10 · Flag none</span></div></div>
+<div id="stats" aria-live="polite"></div>
+</article>
+<p id="trade"></p>
+<div class="workspace">
+<article class="body"><div class="bar"><h3>Cases by score</h3><select id="filter" aria-label="Filter cases"><option>All cases</option><option>Alerts</option><option>Missed</option><option>False alarms</option><option>Below cutoff</option></select></div>
+<p class="hint">Select a case to inspect its events. Filtering only changes this list.</p><div id="list"></div></article>
+<div class="side">
+<article class="body"><h3>Try a cutoff of 3</h3><p id="experiment"></p>
+<button class="primary" id="compare">Compare with 3 points</button></article>
+<article class="body"><h3>How to read the results</h3>
+<p><b>Missed</b> means the rules stayed quiet on a case that needed investigation.</p>
+<p><b>False alarm</b> means the rules flagged a case that investigators closed.</p>
+<p><b>Recall</b> is the share of cases needing investigation that the rules caught.</p>
+<p class="hint">These examples were written to test the rules. Your decisions do not change the results.</p>
+</article></div></div>
+</section>
+<footer class="bar"><span>AfterShift · Fritzson Louis</span><a href="https://github.com/fritzsonlouis/aftershift/blob/main/CASEBOOK.md">Read the case brief ↗</a></footer>
 </main>
-<script>
-const cases=[
+<script>const sessions = [
   {
     "id": "AS-01",
     "role": "auditor",
@@ -58,13 +181,19 @@ const cases=[
     "action": "export",
     "status": "200",
     "signals": {
-      "Out-of-role action allowed": 5,
+      "App allowed an action outside the role": 5,
       "Recovery within 30 minutes": 2,
       "3+ failures within 5 minutes": 1,
       "Unmanaged device": 1
     },
     "score": 9,
     "timeline": [
+      [
+        "2026-06-07T09:10:00+00:00",
+        "Directory",
+        "previous",
+        "analyst"
+      ],
       [
         "2026-06-07T09:10:00+00:00",
         "Directory",
@@ -108,9 +237,9 @@ const cases=[
         "200"
       ]
     ],
-    "follow": "Preserve the request ID and check the effective grant and export log. A 200 response alone cannot establish what data left.",
+    "follow": "Check the permissions in effect at the time. Look up the export job to see whether it delivered a file.",
     "expected": true,
-    "note": "A previous role survived the transfer. The export requires investigation."
+    "note": "The app still honored the old analyst permissions. Check whether the export delivered a file and remove any access the auditor no longer needs."
   },
   {
     "id": "AS-02",
@@ -120,10 +249,16 @@ const cases=[
     "action": "export",
     "status": "200",
     "signals": {
-      "Out-of-role action allowed": 5
+      "App allowed an action outside the role": 5
     },
     "score": 5,
     "timeline": [
+      [
+        "2026-06-07T09:20:00+00:00",
+        "Directory",
+        "previous",
+        "analyst"
+      ],
       [
         "2026-06-07T09:20:00+00:00",
         "Directory",
@@ -143,9 +278,9 @@ const cases=[
         "200"
       ]
     ],
-    "follow": "Preserve the request ID and check the effective grant and export log. A 200 response alone cannot establish what data left.",
+    "follow": "Check the permissions in effect at the time. Look up the export job to see whether it delivered a file.",
     "expected": true,
-    "note": "A cached grant allowed an export after a role change."
+    "note": "The app had saved a copy of the old permissions. It accepted an export after the switch to auditor. The export job log would tell us whether a file left the system."
   },
   {
     "id": "AS-03",
@@ -210,9 +345,9 @@ const cases=[
         "200"
       ]
     ],
-    "follow": "Verify recovery through a separate trusted channel. Check whether the owner recognizes the session.",
+    "follow": "Contact the owner through a known number. Ask whether they recovered the account and signed in.",
     "expected": false,
-    "note": "The analyst confirmed the recovery and authorized task on a loaner."
+    "note": "The analyst confirmed the account recovery and the scheduled export. A loaner computer explained the unfamiliar device."
   },
   {
     "id": "AS-04",
@@ -222,7 +357,7 @@ const cases=[
     "action": "export",
     "status": "403",
     "signals": {
-      "Out-of-role action blocked": 2,
+      "App blocked an action outside the role": 2,
       "Recovery within 30 minutes": 2
     },
     "score": 4,
@@ -252,9 +387,9 @@ const cases=[
         "403"
       ]
     ],
-    "follow": "Verify recovery through a separate trusted channel. Check whether the owner recognizes the session.",
+    "follow": "Contact the owner through a known number. Ask whether they recovered the account and signed in.",
     "expected": true,
-    "note": "The account owner disputed the recovery. The export was blocked."
+    "note": "The app blocked the export, but the owner never requested account recovery. The account itself needs investigation."
   },
   {
     "id": "AS-08",
@@ -264,11 +399,17 @@ const cases=[
     "action": "export",
     "status": "403",
     "signals": {
-      "Out-of-role action blocked": 2,
+      "App blocked an action outside the role": 2,
       "Unmanaged device": 1
     },
     "score": 3,
     "timeline": [
+      [
+        "2026-06-07T10:20:00+00:00",
+        "Directory",
+        "previous",
+        "analyst"
+      ],
       [
         "2026-06-07T10:20:00+00:00",
         "Directory",
@@ -294,9 +435,9 @@ const cases=[
         "403"
       ]
     ],
-    "follow": "Check whether a saved link or outdated menu explains the denial. Look for any later successful request.",
+    "follow": "Check for a saved link or an old menu option. Look for a later export that succeeded.",
     "expected": false,
-    "note": "A saved link requested an old action. The policy blocked it."
+    "note": "The auditor opened an old bookmark. The app blocked the export, and the owner confirmed the attempt."
   },
   {
     "id": "AS-09",
@@ -366,9 +507,9 @@ const cases=[
         "200"
       ]
     ],
-    "follow": "Verify recovery through a separate trusted channel. Check whether the owner recognizes the session.",
+    "follow": "Contact the owner through a known number. Ask whether they recovered the account and signed in.",
     "expected": true,
-    "note": "The owner disputed the session after recovery."
+    "note": "The owner did not recognize the sign-in. A permitted read still matters when someone else may control the account."
   },
   {
     "id": "AS-11",
@@ -420,9 +561,9 @@ const cases=[
         "200"
       ]
     ],
-    "follow": "Verify recovery through a separate trusted channel. Check whether the owner recognizes the session.",
+    "follow": "Contact the owner through a known number. Ask whether they recovered the account and signed in.",
     "expected": true,
-    "note": "The owner disputed the recovery from a personal device."
+    "note": "The owner did not request the recovery or recognize the device. Check who gained access, even though the report read was allowed."
   },
   {
     "id": "AS-12",
@@ -432,7 +573,7 @@ const cases=[
     "action": "export",
     "status": "403",
     "signals": {
-      "Out-of-role action blocked": 2
+      "App blocked an action outside the role": 2
     },
     "score": 2,
     "timeline": [
@@ -461,9 +602,9 @@ const cases=[
         "403"
       ]
     ],
-    "follow": "Check whether a saved link or outdated menu explains the denial. Look for any later successful request.",
+    "follow": "Check for a saved link or an old menu option. Look for a later export that succeeded.",
     "expected": false,
-    "note": "An auditor selected the wrong menu item. Access was denied."
+    "note": "The auditor confirmed a mistaken menu choice. The app blocked the export as expected."
   },
   {
     "id": "AS-06",
@@ -514,9 +655,9 @@ const cases=[
         "200"
       ]
     ],
-    "follow": "Compare the action with the work order and review any nearby sign-in failures.",
+    "follow": "Check the work order. Did the person need this report for the task?",
     "expected": false,
-    "note": "The owner confirmed a typing error during sign-in."
+    "note": "The owner confirmed three typing mistakes. The successful sign-in led to a read the auditor was allowed to make."
   },
   {
     "id": "AS-05",
@@ -547,9 +688,9 @@ const cases=[
         "200"
       ]
     ],
-    "follow": "Compare the action with the work order and review any nearby sign-in failures.",
+    "follow": "Check the work order. Did the person need this report for the task?",
     "expected": false,
-    "note": "Routine report access matched the work order."
+    "note": "The work order called for this report. An analyst can read it, and the activity matched the request."
   },
   {
     "id": "AS-07",
@@ -586,9 +727,9 @@ const cases=[
         "200"
       ]
     ],
-    "follow": "Compare the action with the work order and review any nearby sign-in failures.",
+    "follow": "Check the work order. Did the person need this report for the task?",
     "expected": false,
-    "note": "A scheduled export followed a verified recovery."
+    "note": "The owner confirmed the recovery. The scheduled export matched the analyst\u2019s duties. Recovery happened 31 minutes before sign-in, just outside the scoring window."
   },
   {
     "id": "AS-10",
@@ -600,6 +741,12 @@ const cases=[
     "signals": {},
     "score": 0,
     "timeline": [
+      [
+        "2026-06-07T10:40:00+00:00",
+        "Directory",
+        "previous",
+        "analyst"
+      ],
       [
         "2026-06-07T10:40:00+00:00",
         "Directory",
@@ -619,79 +766,183 @@ const cases=[
         "200"
       ]
     ],
-    "follow": "Compare the action with the work order and review any nearby sign-in failures.",
+    "follow": "Check the work order. Did the person need this report for the task?",
     "expected": false,
-    "note": "Routine read after a transfer. No export was requested."
+    "note": "The new auditor opened a report for an assigned review. Both the old and new roles allow reading."
   }
 ];
-const $=id=>document.getElementById(id);
-let selected=cases[0].id;
-function add(parent,tag,text,cls=''){
-  const node=document.createElement(tag);
-  node.className=cls;
-  node.textContent=text;
-  parent.append(node);
-  return node;
+const $ = id => document.getElementById(id);
+const decisions = new Map();
+const order = ['AS-02', 'AS-03', 'AS-04'];
+const rank = c => order.includes(c.id) ? order.indexOf(c.id) : order.length;
+const queue = [...sessions].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id));
+let current = queue[0];
+
+function add(parent, tag, text, className = '') {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  parent.append(el);
+  return el;
 }
-function inspect(c){
-  const root=$('detail');
-  root.replaceChildren();
-  if(!c){add(root,'p','No matching sessions. Change the threshold or filter.');return}
-  const head=add(root,'div','','row');
-  add(head,'h2',c.id+' · '+c.role+' · '+c.action+' request');
-  add(head,'span',(c.score>=+$('limit').value?'Alert':'Below threshold')+' / '+c.score,'tag');
-  add(root,'p',c.channel+' · '+c.device+' device · HTTP '+c.status+(c.status==='200'?' allowed':' blocked'));
-  const body=add(root,'div','','split');
-  const log=add(body,'div','');
-  add(log,'h3','Event timeline · UTC');
-  for(const [stamp,source,kind,detail] of c.timeline){
-    const item=add(log,'div','','event');
-    add(item,'div',stamp.slice(5,10)+' '+stamp.slice(11,19)+' · '+source,'time');
-    add(item,'div',({role:'Role assigned · ',login:'Sign-in succeeded · ',read:'Read · HTTP ',export:'Export · HTTP '}[kind]||'')+detail);
-  }
-  const panel=add(body,'div','');
-  add(panel,'h3','Why this score?');
-  for(const [reason,n] of Object.entries(c.signals)){
-    const row=add(panel,'div','','row signal');
-    add(row,'span',reason);add(row,'b','+'+n);
-  }
-  if(!c.score)add(panel,'p','No configured signals matched.');
-  const note=add(panel,'div','','note');
-  add(note,'h3','Next check');add(note,'div',c.follow);
-  const reveal=add(panel,'details','');
-  add(reveal,'summary','Reveal case outcome');
-  add(reveal,'p',(c.expected?'Escalate. ':'Close. ')+c.note);
+
+function showRules(active) {
+  $('work').hidden = active;
+  $('rules').hidden = !active;
+  $('cases').setAttribute('aria-pressed', String(!active));
+  $('tune').setAttribute('aria-pressed', String(active));
+  if (active) renderRules();
+  window.scrollTo(0, 0);
 }
-function render(){
-  const threshold=+$('limit').value, filter=$('filter').value;
-  const alert=c=>c.score>=threshold;
-  const missed=c=>!alert(c)&&c.expected;
-  const noise=c=>alert(c)&&!c.expected;
-  const positives=cases.filter(c=>c.expected).length;
-  const misses=cases.filter(missed).length;
-  $('score').textContent=threshold;
-  $('alerts').textContent=cases.filter(alert).length+' / '+cases.length;
-  $('false').textContent=cases.filter(noise).length;
-  $('miss').textContent=misses;
-  $('recall').textContent=positives?Math.round(100*(1-misses/positives))+'%':'—';
-  const visible=cases.filter(c=>({'All':true,'Alerts':alert(c),'Below threshold':!alert(c),'Missed':missed(c),'False alarms':noise(c)})[filter]);
-  if(!visible.some(c=>c.id===selected))selected=visible[0]?.id;
-  const list=$('list');
-  list.replaceChildren();
-  for(const c of visible){
-    const btn=add(list,'button','','case');
-    add(btn,'b',c.id);add(btn,'span',c.action+' · '+c.status);
-    add(btn,'b',(alert(c)?'▲ ':'– ')+c.score,alert(c)?'hot':'cool');
-    btn.setAttribute('aria-pressed',String(c.id===selected));
-    btn.onclick=()=>{
-      selected=c.id;
-      for(const b of list.children)b.setAttribute('aria-pressed',String(b===btn));
-      inspect(c);
-    };
+
+function describe(kind, detail, previous) {
+  switch (kind) {
+    case 'role': return previous ? 'Role changed from ' + previous + ' to ' + detail : 'Role set to ' + detail;
+    case 'login': return 'Signed in on ' + (detail === 'managed' ? 'a managed' : 'an unmanaged') + ' device';
+    case 'read': return detail === '200' ? 'Report opened' : 'Report access blocked';
+    case 'export': return detail === '200' ? 'App accepted the export request' : 'App blocked the export request';
+    default: return detail;
   }
-  inspect(visible.find(c=>c.id===selected));
 }
-$('limit').oninput=render;
-$('filter').onchange=render;
-render();
-</script></body></html>
+
+function renderEvidence(c) {
+  const previous = c.timeline.find(event => event[2] === 'previous')?.[3];
+  $('caseid').textContent = c.id + '  /  ' + c.channel + ' sign-in';
+  $('headline').textContent = (c.role === 'analyst' ? 'An analyst' : 'An auditor') +
+    (c.action === 'export' ? ' requested an export' : ' requested a report');
+  $('facts').textContent = (c.status === '200' ? 'Request accepted' : 'Request blocked') +
+    '  ·  ' + (previous ? 'Role changed the day before' : 'No earlier role recorded');
+  for (const role of ['analyst', 'auditor']) $(role).className = role === c.role ? 'current' : '';
+  $('events').replaceChildren();
+  for (const [stamp, source, kind, detail] of c.timeline) {
+    if (kind === 'previous') continue;
+    const line = add($('events'), 'li', '');
+    const time = add(line, 'div', stamp.slice(11, 19), 'stamp');
+    add(time, 'span', 'Jun ' + Number(stamp.slice(8, 10)));
+    const entry = add(line, 'div', '', 'event');
+    add(entry, 'b', describe(kind, detail, previous));
+    add(entry, 'small', source + (source === 'Reports' ? ' · HTTP ' + detail : ''));
+  }
+  $('follow').textContent = c.follow;
+  $('points').textContent = 'How the rules scored this case · ' + c.score + (c.score === 1 ? ' point' : ' points');
+  $('signals').replaceChildren();
+  for (const [label, points] of Object.entries(c.signals)) {
+    const row = add($('signals'), 'div', '', 'signal');
+    add(row, 'span', label);
+    add(row, 'b', '+' + points);
+  }
+  if (!c.score) add($('signals'), 'p', 'None of the rules applied.');
+}
+
+function renderDecision() {
+  const choice = decisions.get(current.id);
+  $('result').replaceChildren();
+  $('yes').setAttribute('aria-pressed', String(choice === true));
+  $('no').setAttribute('aria-pressed', String(choice === false));
+  $('yes').className = choice === undefined ? 'primary' : '';
+  if (choice !== undefined) {
+    add($('result'), 'b', current.expected ? 'Follow-up · Escalate' : 'Follow-up · Close case');
+    add($('result'), 'p', current.note);
+    add($('result'), 'p', choice === current.expected ?
+      'Your decision matches the follow-up.' : 'Your decision differs from the follow-up. Which detail changed the picture?');
+    const next = add($('result'), 'button', decisions.size === queue.length ?
+      'Test the alert rules →' : 'Next unreviewed case →', 'link');
+    next.onclick = advance;
+  }
+  $('picker').replaceChildren();
+  for (const c of queue) {
+    const option = add($('picker'), 'option', c.id + ' · ' + c.role + (decisions.has(c.id) ? ' ✓' : ''));
+    option.value = c.id;
+  }
+  $('picker').value = current.id;
+  $('count').textContent = decisions.size + ' of ' + queue.length + ' reviewed';
+  $('done').max = queue.length;
+  $('done').value = decisions.size;
+  $('unseen').textContent = decisions.size === queue.length ? 'Test the alert rules →' : 'Next unreviewed case →';
+}
+
+function select(c, focus = false) {
+  current = c;
+  $('help').open = $('math').open = false;
+  renderEvidence(c);
+  renderDecision();
+  if (focus) {
+    $('headline').focus({preventScroll: true});
+    $('caseid').scrollIntoView({block: 'start'});
+  }
+}
+
+function step(n) {
+  return queue[(queue.indexOf(current) + n + queue.length) % queue.length];
+}
+
+function advance() {
+  for (let n = 1; n <= queue.length; n++) {
+    if (!decisions.has(step(n).id)) return select(step(n), true);
+  }
+  showRules(true);
+  $('limit').focus();
+}
+
+function classify(c, limit) {
+  if (c.score >= limit) return c.expected ? 'Caught' : 'False alarm';
+  return c.expected ? 'Missed' : 'Routine';
+}
+
+function tally(limit) {
+  const count = label => sessions.filter(c => classify(c, limit) === label).length;
+  const caught = count('Caught'), missed = count('Missed'), noise = count('False alarm');
+  const total = caught + missed;
+  return {alerts: caught + noise, caught, total, missed, noise,
+          recall: total ? Math.round(100 * caught / total) + '%' : '—'};
+}
+
+function renderRules() {
+  const limit = Number($('limit').value);
+  const result = tally(limit);
+  $('value').textContent = limit + (limit === 1 ? ' point' : ' points');
+  $('stats').replaceChildren();
+  for (const [label, value] of [['Alerts', result.alerts], ['Missed', result.missed],
+                                ['False alarms', result.noise], ['Recall', result.recall]]) {
+    add(add($('stats'), 'div', label), 'b', value);
+  }
+  $('trade').textContent = 'At this cutoff, you review ' + result.alerts + ' of ' + sessions.length +
+    ' cases and catch ' + result.caught + ' of the ' + result.total + ' that needed investigation.';
+  const three = tally(3), four = tally(4);
+  $('experiment').textContent = 'Moving from 4 to 3 adds ' + (three.alerts - four.alerts) +
+    ' reviews. You catch ' + (three.caught - four.caught) + ' more cases and get ' +
+    (three.noise - four.noise) + (three.noise - four.noise === 1 ? ' additional false alarm.' : ' additional false alarms.');
+  $('compare').textContent = limit === 3 ? 'Return to 4 points' : 'Set cutoff to 3 points';
+  $('list').replaceChildren();
+  for (const c of sessions) {
+    const outcome = classify(c, limit);
+    const include = {'All cases': true, 'Alerts': c.score >= limit, 'Missed': outcome === 'Missed',
+                     'False alarms': outcome === 'False alarm', 'Below cutoff': c.score < limit};
+    if (!include[$('filter').value]) continue;
+    const warning = outcome === 'Missed' || outcome === 'False alarm';
+    const row = add($('list'), 'button', '', warning ? 'record warn' : 'record');
+    add(row, 'span', c.id, 'code');
+    add(add(row, 'span', '', 'track'), 'span', '', 'fill').style.width = c.score * 10 + '%';
+    add(row, 'span', c.score + (c.score === 1 ? ' pt' : ' pts'));
+    add(row, 'span', outcome, 'status');
+    row.onclick = () => { showRules(false); select(c, true); };
+  }
+  if (!$('list').children.length) add($('list'), 'p', 'No cases match. Try another filter or cutoff.');
+}
+
+$('cases').onclick = () => showRules(false);
+$('tune').onclick = $('explain').onclick = () => showRules(true);
+$('prev').onclick = () => select(step(-1));
+$('next').onclick = () => select(step(1));
+$('picker').onchange = () => select(queue.find(c => c.id === $('picker').value));
+$('yes').onclick = () => { decisions.set(current.id, true); renderDecision(); };
+$('no').onclick = () => { decisions.set(current.id, false); renderDecision(); };
+$('unseen').onclick = advance;
+$('limit').oninput = $('filter').onchange = renderRules;
+$('compare').onclick = () => {
+  $('limit').value = Number($('limit').value) === 3 ? '4' : '3';
+  renderRules();
+};
+select(current);
+</script>
+</body></html>

@@ -20,7 +20,7 @@ class Investigation(unittest.TestCase):
         self.assertEqual(self.session(failures="20")["score"], 9)
 
     def test_authorized_export(self):
-        self.assertEqual(self.session(role="analyst")["score"], 4)
+        self.assertEqual(self.session(role="analyst", previous_role="")["score"], 4)
 
     def test_denied_export(self):
         self.assertEqual(self.session(status="403")["score"], 6)
@@ -42,6 +42,23 @@ class Investigation(unittest.TestCase):
     def test_duplicate(self):
         with self.assertRaises(ValueError):
             investigate(self.rows * 2)
+
+    def test_transfer_is_context_only(self):
+        changed = self.session()
+        baseline = self.session(previous_role="")
+        self.assertEqual(changed["signals"], baseline["signals"])
+        self.assertEqual([e[3] for e in changed["timeline"][:2]], ["analyst", "auditor"])
+        self.assertEqual(baseline["timeline"][0][2], "role")
+
+    def test_reject_invalid_transfers(self):
+        for role in ("auditor", "root"):
+            with self.assertRaises(ValueError):
+                self.session(previous_role=role)
+
+    def test_output_contains_no_placeholders(self):
+        html = build()
+        for placeholder in ("__CASES__", "__STYLE__", "__SCRIPT__"):
+            self.assertNotIn(placeholder, html)
 
     def test_artifact_rebuild(self):
         self.assertEqual(build(), (ROOT / "docs/index.html").read_text(encoding="utf8"))

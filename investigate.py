@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-FIELDS = "case role channel device failures recovery_minutes action status".split()
+FIELDS = "case role channel device failures recovery_minutes action status previous_role".split()
 POLICY = {"auditor": {"read"}, "analyst": {"read", "export"}}
 
 
@@ -20,9 +20,10 @@ def number(value, limit):
 def expand(row):
     if set(row) != set(FIELDS) or None in row.values():
         raise ValueError("Invalid columns")
-    key, role, channel, device, failures, minutes, action, status = (
+    key, role, channel, device, failures, minutes, action, status, previous = (
         row[field] for field in FIELDS)
     if not (re.fullmatch(r"AS-[0-9]{2}", key) and role in POLICY
+            and (not previous or previous in POLICY and previous != role)
             and channel in ("VPN", "SSH") and device in ("managed", "unmanaged")
             and action in ("read", "export") and status in ("200", "403")):
         raise ValueError("Unknown session value")
@@ -34,6 +35,8 @@ def expand(row):
         stamp = (start + timedelta(seconds=seconds)).isoformat()
         events.append((key, stamp, source, kind, detail))
 
+    if previous:
+        record(-86400, "Directory", "previous", previous)
     record(-86400, "Directory", "role", role)
     if minutes:
         record(-60 * number(minutes, 720), "Help desk", "recovery", "Account recovery completed")
@@ -77,9 +80,9 @@ def investigate(rows):
             mismatch = action not in POLICY[role]
             if mismatch:
                 if status == "200":
-                    signals["Out-of-role action allowed"] = 5
+                    signals["App allowed an action outside the role"] = 5
                 else:
-                    signals["Out-of-role action blocked"] = 2
+                    signals["App blocked an action outside the role"] = 2
             if recent:
                 signals["Recovery within 30 minutes"] = 2
             if failures >= 3:
@@ -90,13 +93,13 @@ def investigate(rows):
                 "SELECT stamp,source,kind,detail FROM events WHERE session=? ORDER BY stamp,rowid",
                 (key,)).fetchall()
             if mismatch and status == "200":
-                follow = "Preserve the request ID and check the effective grant and export log. A 200 response alone cannot establish what data left."
+                follow = "Check the permissions in effect at the time. Look up the export job to see whether it delivered a file."
             elif recent:
-                follow = "Verify recovery through a separate trusted channel. Check whether the owner recognizes the session."
+                follow = "Contact the owner through a known number. Ask whether they recovered the account and signed in."
             elif mismatch:
-                follow = "Check whether a saved link or outdated menu explains the denial. Look for any later successful request."
+                follow = "Check for a saved link or an old menu option. Look for a later export that succeeded."
             else:
-                follow = "Compare the action with the work order and review any nearby sign-in failures."
+                follow = "Check the work order. Did the person need this report for the task?"
             result.append(dict(id=key, role=role, channel=channel, device=device,
                                action=action, status=status, signals=signals,
                                score=sum(signals.values()), timeline=timeline, follow=follow))
@@ -121,7 +124,9 @@ def build():
         case.update(expected=flag, note=note)
     payload = json.dumps(cases, indent=2).replace("<", r"\u003c")
     template = (ROOT / "dashboard.html").read_text(encoding="utf8")
-    return template.replace("__CASES__", payload)
+    return (template.replace("__STYLE__", (ROOT / "style.css").read_text(encoding="utf8"))
+            .replace("__SCRIPT__", (ROOT / "dashboard.js").read_text(encoding="utf8"))
+            .replace("__CASES__", payload))
 
 
 if __name__ == "__main__":

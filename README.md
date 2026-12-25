@@ -1,34 +1,45 @@
 # AfterShift
 
-**When an analyst becomes an auditor, can they still export reports?**
+Yesterday, an analyst became an auditor. Today, the reporting app still accepts their export requests. Would you escalate?
 
-A change in the directory looks complete. A day later the reporting service accepts an export from an auditor. AfterShift lets you trace what happened and decide which sessions deserve investigation.
+**[Review the first case](https://fritzsonlouis.github.io/aftershift/)** · [Read the investigation notes](CASEBOOK.md)
 
-[**Open the interactive investigation**](https://fritzsonlouis.github.io/aftershift/) · [Read the case brief](CASEBOOK.md) · [Review the rules](investigate.py)
+AfterShift is a short exercise in reading access logs. You get 12 fictional cases, a two-line access policy and a decision to make. Each case ends with a detail the logs alone couldn’t tell you.
 
-## Try it in two minutes
+| Role | Read a report | Export a report |
+| --- | --- | --- |
+| Analyst | Yes | Yes |
+| Auditor | Yes | No |
 
-1. Start with **AS-02**. A managed device, a clean sign-in and a successful request look routine. Compare the request with the role. What would you verify before calling this a data exposure?
-2. Compare **AS-03** with **AS-04**. Both score four. Reveal each outcome to see why an approved action can be benign and a blocked action can still deserve attention.
-3. Choose **Missed** at threshold 4. Inspect both sessions, then lower the threshold to 3. Switch to **False alarms** to see the cost of that choice.
+## Start with three cases
 
-## Is the extra review worth it?
+1. **AS-02** — Check the role change against the app’s response. Choose **Escalate** or **Close case** to see what happened.
+2. **AS-03** — Several attempts failed before the person signed in. What would you ask the account owner?
+3. **AS-04** — The app blocked the export. Does that settle the question of who signed in?
 
-| Alert threshold | Reviews | Escalations caught | False alarms | Missed | Recall |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 5 | 2 | 2 of 5 | 0 | 3 | 40% |
-| 4 | 4 | 3 of 5 | 1 | 2 | 60% |
-| 3 | 7 | 5 of 5 | 2 | 0 | 100% |
+Your decisions stay in the tab until you reload. You can change a decision without counting the same case twice.
 
-Lowering the threshold from four to three adds three reviews. Two catch disputed sessions and one follows a harmless saved link. If only four reviews fit in a shift, which additional evidence would help you choose?
+## What does one point cost?
 
-These are 12 hand-designed scenarios with five fictional escalations. The figures describe this exercise only. The labels include facts discovered during follow-up and are kept out of the scoring query.
+Open **Test alert rules** and select **Missed**. At four points, two cases slip through. Lower the cutoff to three, then look at **False alarms**.
 
-## Run locally
+| Cutoff | Cases to review | Caught out of 5 | Missed | False alarms |
+| --- | ---: | ---: | ---: | ---: |
+| 5 | 2 | 2 | 3 | 0 |
+| 4 | 4 | 3 | 2 | 1 |
+| 3 | 7 | 5 | 0 | 2 |
 
-Download the repository and open [docs/index.html](docs/index.html) from disk. The generated page works offline. No accounts, services or packages are required.
+Three extra reviews catch two disputed sign-ins. The third turns out to be an old bookmark. The [case brief](CASEBOOK.md) explains each rule and why these numbers apply only to this exercise.
 
-Rebuild with Python 3.10+ and run the checks from the repository root. The optional dashboard logic test uses Node.js 18+.
+## Run it offline
+
+Download the repository and open **docs/index.html** in a browser. Everything the exercise needs is in that file.
+
+## Change a case
+
+[**cases.csv**](cases.csv) sets up the events. [**investigate.py**](investigate.py) checks the inputs, builds a timeline and uses SQLite to count events around each sign-in. It scores the evidence before loading the separate [follow-up notes](outcomes.json).
+
+The builder combines the [page](dashboard.html), [styles](style.css), [interactions](dashboard.js) and fictional records into the published file. Edit the source files and rebuild from the repository root with Python 3.10 or newer.
 
 ```sh
 python3 investigate.py
@@ -36,20 +47,8 @@ python3 -m unittest -v
 node test_dashboard.js
 ```
 
-On Windows, replace `python3` with `py`.
+Windows users can use `py` in place of `python3`. The last command uses Node.js 18+ to test the interface logic. Neither test suite requires extra packages.
 
-## How it works
+Use invented data only. The page includes the full dataset and every outcome. It never signs in to an account or changes anyone’s access.
 
-| Layer | What it does |
-| --- | --- |
-| [Fictional sessions](cases.csv) | Specify role, device, remote channel, recovery timing, failed attempts and a report request. |
-| [Python and SQLite](investigate.py) | Validate inputs, generate UTC events, correlate by session, compare observed behavior with policy and explain each score. |
-| [Analyst interface](dashboard.html) | Show the evidence before the outcome. Filter the queue, change the threshold and see the review burden. |
-| [Outcome key](outcomes.json) | Supply follow-up findings for evaluation after scoring. |
-| [Checks](test_investigate.py) | Cover boundary times, malformed records, policy decisions, isolation and reproducible output. [Dashboard checks](test_dashboard.js) exercise the generated script with a minimal DOM. |
-
-## Scope and revisions
-
-Independent simulation by Fritzson Louis. All records are invented. VPN and SSH are event labels. The exercise makes no network connections, changes no permissions and collects no user information. Anyone with the page can inspect its embedded cases and outcomes. Use fictional inputs only.
-
-**December 23, 2026 · v1.0** — Added the event generator, correlation query, review dashboard, evaluation cases and tests. A useful next experiment is to model a second request after a blocked export. That requires an explicit request identifier and a rule for counting multiple requests in a session.
+[Revision history](CHANGELOG.md) · [Fritzson Louis](https://github.com/fritzsonlouis)

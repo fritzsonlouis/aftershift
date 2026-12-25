@@ -1,49 +1,53 @@
-# AfterShift investigation brief
+# AfterShift field notes
 
-[Dashboard](https://fritzsonlouis.github.io/aftershift/) · [Project overview](README.md)
+[Open AfterShift](https://fritzsonlouis.github.io/aftershift/) · [Project overview](README.md)
 
-## AS-02 · A quiet policy mismatch
+These notes reveal the first three outcomes. Try the cases first if you want to make your own call.
 
-**Decision** — Escalate for entitlement review. Data exposure remains unconfirmed.
+## AS-02 · The export that should have stopped
 
-| UTC, June 2026 | Observation | What it establishes |
+| Time in UTC | What the system recorded | What we know |
 | --- | --- | --- |
-| June 7, 09:20 | Directory assigns auditor | Expected rights include read only. |
-| June 8, 09:20 | Managed device signs in over SSH | The remote session succeeded. The record does not identify the person at the keyboard. |
-| June 8, 09:22 | Reporting service returns 200 for export | The simulated service accepted an action outside policy. The response does not show contents or bytes delivered. |
+| June 7, 09:20 | The directory changed the role from analyst to auditor. | The person should still be able to read reports. Export permission should end. |
+| June 8, 09:20 | A managed device signed in over SSH. | The session opened. We still don’t know who was at the keyboard. |
+| June 8, 09:22 | The app accepted an export request and returned HTTP 200. | The app allowed an action outside the current role. We don’t know whether a file was delivered. |
 
-**Competing explanations.** A cached entitlement, an approved exception or incorrect role mapping might explain the mismatch. The fictional follow-up identifies a cached grant. The three observations alone cannot distinguish those causes.
+**Escalate.** The sign-in looks ordinary. The reason to investigate is the gap between the directory and the app.
 
-**Handoff.** Request the effective grant at the event time, the role-change record and the application request identifier. Check the export job result before estimating exposure. Preserve the original evidence and record who approved any action. In a controlled test, refresh the entitlement, confirm that export is blocked and verify that ordinary reading still works.
+An approved exception could explain the request. The app could also be using an old copy of the permissions. The follow-up in this exercise confirms the second explanation.
 
-## A second path through the evidence
+### What I’d put in the ticket
 
-AS-04 has a blocked export after a recent recovery. A denial can show that one control worked while the account owner still disputes the session. Verify recovery with the owner through a previously established channel. Avoid asking the person to repeat sensitive details. Record the verification result and reference the case ID.
+> The account changed to auditor on June 7. The next day the app accepted an export request. Please preserve the request and job records, check which permissions the app used at 09:22 UTC and confirm whether the job delivered a file. After correcting access, verify that reading still works and exporting is blocked.
 
-AS-03 has a successful export after multiple failures and recovery. The analyst has export rights. The fictional owner confirms the task. A policy violation and a suspicious sign-in are separate questions.
+## AS-03 and AS-04 · Same score, different decisions
 
-## Rule design
+**AS-03** earned two points for recent account recovery, one for failed attempts and one for an unmanaged device. The analyst confirmed the recovery and the scheduled export. A loaner computer explained the device. Close the case.
 
-| Observation | Points | Reason |
-| --- | ---: | --- |
-| Out-of-role request returned 200 | 5 | Direct policy mismatch |
-| Out-of-role request returned 403 | 2 | Attempt blocked, intent unclear |
-| Recovery in the preceding 30 minutes | 2 | Check who initiated the recovery |
-| At least three failures in the preceding five minutes | 1 | Context that can also reflect user error |
-| Unmanaged device | 1 | Device assurance is limited |
+**AS-04** earned two points for recent recovery and two for a blocked export. The owner never requested recovery. Escalate even though the export failed. A useful first question on a call to a known number is “Did you ask for help getting back into your account today?”
 
-The two response rules are mutually exclusive. Time windows include both endpoints. Each recipe produces one directory event, one login and one request. Failures are spaced 30 seconds apart. The query groups by synthetic session ID. It does not infer identity from a shared network address. Device state and role are assumed trustworthy for this exercise. Channel alone adds no points.
+## How a case earns points
 
-## Where the model can fail
+| Signal | Points |
+| --- | ---: |
+| The app accepted an action outside the role | 5 |
+| The app blocked an action outside the role | 2 |
+| Account recovery occurred within 30 minutes before sign-in | 2 |
+| At least three sign-in attempts failed in the preceding five minutes | 1 |
+| The device was unmanaged | 1 |
 
-- **Service boundaries.** A gateway can authenticate a session while the application uses stale permissions. Check the application decision separately from the directory change. Device labels do not establish hardware integrity.
-- **Privacy.** Use only invented case IDs. The published page embeds every field needed for review. Collapsing an outcome hides it visually only. Never add live logs, reset tokens, personal identifiers or private records.
-- **Software assurance.** The builder rejects unsupported fields, duplicate sessions and invalid ranges. SQLite receives bound values. The generator escapes opening angle brackets in embedded JSON and the interface inserts case text with textContent. A modified template remains executable code. Review source changes before rebuilding.
-- **Evidence quality.** Missing records, clock drift, multiple roles, temporary exceptions and incomplete event delivery are outside this model. An absent recovery event means none was supplied.
-- **Measurement.** A review is one session scoring at least the threshold. Recall divides caught escalations by all labeled escalations. False alarms count flagged sessions labeled for closure. The set deliberately includes difficult examples. It cannot support prevalence estimates or comparisons of VPN and SSH safety.
+Only one of the first two rows can apply. Both time windows include the cutoff. A session scores at most nine points. Set the cutoff to ten to see what happens when no alerts fire.
 
-## Repeatable experiment
+A **caught** case needed investigation and triggered an alert. A **missed** case needed investigation and went unflagged. A **false alarm** triggered an alert and was later closed. A **routine** case was closed without triggering an alert.
 
-Keep outcomes fixed. Change AS-09 recovery from 30 to 31 minutes in a local copy of cases.csv, rebuild, and inspect its score. The score falls from three to one. The owner still disputes the session. This shows how a one-minute timing difference can change triage without changing the underlying event. Restore the original value and rebuild before running the baseline checks.
+At four points, the rules catch three of the five cases that needed investigation. That gives 60% recall. Follow-up findings determine these counts. Your choices let you practice making the call with less information.
 
-For a larger evaluation, freeze the rules before collecting a separate test set. Have two reviewers independently label sessions without seeing scores. Resolve disagreements, track missed cases by reason and compare the workload with available review capacity.
+## A one-minute experiment
+
+In a local copy of [cases.csv](cases.csv), change the recovery interval for AS-09 from 30 to 31. Rebuild with `python3 investigate.py` and reopen the page. The score drops from three to one. The owner still disputes the session. Restore the original value and rebuild before running the baseline tests.
+
+## Limits of the exercise
+
+Each case has one role assignment, one successful sign-in and one report request. A previous role is supplied only when a change is known. Failed attempts are spaced 30 seconds apart. The simulation links events by case ID and assumes the clocks agree. VPN and SSH describe the connection. Neither adds points.
+
+The 12 examples were chosen to test specific decisions. They cannot tell us how often incidents occur or which remote connection is safer. A real evaluation would need separate cases, independent reviewers and a record of disagreements.

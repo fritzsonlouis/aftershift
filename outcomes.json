@@ -1,14 +1,14 @@
 {
-  "AS-01": [true, "A previous role survived the transfer. The export requires investigation."],
-  "AS-02": [true, "A cached grant allowed an export after a role change."],
-  "AS-03": [false, "The analyst confirmed the recovery and authorized task on a loaner."],
-  "AS-04": [true, "The account owner disputed the recovery. The export was blocked."],
-  "AS-05": [false, "Routine report access matched the work order."],
-  "AS-06": [false, "The owner confirmed a typing error during sign-in."],
-  "AS-07": [false, "A scheduled export followed a verified recovery."],
-  "AS-08": [false, "A saved link requested an old action. The policy blocked it."],
-  "AS-09": [true, "The owner disputed the session after recovery."],
-  "AS-10": [false, "Routine read after a transfer. No export was requested."],
-  "AS-11": [true, "The owner disputed the recovery from a personal device."],
-  "AS-12": [false, "An auditor selected the wrong menu item. Access was denied."]
+  "AS-01": [true, "The app still honored the old analyst permissions. Check whether the export delivered a file and remove any access the auditor no longer needs."],
+  "AS-02": [true, "The app had saved a copy of the old permissions. It accepted an export after the switch to auditor. The export job log would tell us whether a file left the system."],
+  "AS-03": [false, "The analyst confirmed the account recovery and the scheduled export. A loaner computer explained the unfamiliar device."],
+  "AS-04": [true, "The app blocked the export, but the owner never requested account recovery. The account itself needs investigation."],
+  "AS-05": [false, "The work order called for this report. An analyst can read it, and the activity matched the request."],
+  "AS-06": [false, "The owner confirmed three typing mistakes. The successful sign-in led to a read the auditor was allowed to make."],
+  "AS-07": [false, "The owner confirmed the recovery. The scheduled export matched the analyst’s duties. Recovery happened 31 minutes before sign-in, just outside the scoring window."],
+  "AS-08": [false, "The auditor opened an old bookmark. The app blocked the export, and the owner confirmed the attempt."],
+  "AS-09": [true, "The owner did not recognize the sign-in. A permitted read still matters when someone else may control the account."],
+  "AS-10": [false, "The new auditor opened a report for an assigned review. Both the old and new roles allow reading."],
+  "AS-11": [true, "The owner did not request the recovery or recognize the device. Check who gained access, even though the report read was allowed."],
+  "AS-12": [false, "The auditor confirmed a mistaken menu choice. The app blocked the export as expected."]
 }

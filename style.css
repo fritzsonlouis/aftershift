@@ -15,7 +15,7 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 nav button,.link{border:0;background:none}
 .link{padding:0}
 .primary,.choices button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
-.primary:hover{background:#104a42}
+.primary:hover{background:#104a42;color:white}
 .intro{margin:34px 0 26px}
 h1,h2,h3,p{margin:0}
 h1,h2{font:normal clamp(34px,4.4vw,52px)/1.12 Georgia,serif;letter-spacing:-1.6px;margin:8px 0 10px}

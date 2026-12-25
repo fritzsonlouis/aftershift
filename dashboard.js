@@ -134,8 +134,10 @@ function renderRules() {
                                 ['False alarms', result.noise], ['Recall', result.recall]]) {
     add(add($('stats'), 'div', label), 'b', value);
   }
-  $('trade').textContent = 'At this cutoff, you review ' + result.alerts + ' of ' + sessions.length +
-    ' cases and catch ' + result.caught + ' of the ' + result.total + ' that needed investigation.';
+  const coverage = result.caught === result.total && result.total > 0
+    ? 'All ' + result.total + ' cases that needed investigation were flagged.'
+    : 'The rules caught ' + result.caught + ' of ' + result.total + ' cases that needed investigation.';
+  $('trade').textContent = result.alerts + ' of ' + sessions.length + ' cases triggered an alert. ' + coverage;
   const three = tally(3), four = tally(4);
   $('experiment').textContent = 'Moving from 4 to 3 adds ' + (three.alerts - four.alerts) +
     ' reviews. You catch ' + (three.caught - four.caught) + ' more cases and get ' +

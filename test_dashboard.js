@@ -56,6 +56,7 @@ for (const [limit,count,miss,noise,recall] of [
 }
 el('compare').onclick();
 assert.equal(el('limit').value, '3');
+assert.match(el('trade').textContent, /All 5 cases/);
 el('compare').onclick();
 assert.equal(el('limit').value, '4');
 el('list').children[1].onclick();
